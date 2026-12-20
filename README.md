@@ -1,4 +1,4 @@
-﻿# Hand Gesture Recognition Using Deep Learning
+# Hand Gesture Recognition Using Deep Learning
 
 A CNN-based image classification project that recognizes 10 different hand gestures from grayscale images using TensorFlow and Keras.
 
@@ -14,14 +14,14 @@ This project implements an end-to-end deep learning pipeline covering:
 
 ## Dataset
 
-**Source:** [LeapGestRecog Dataset â€“ Kaggle](https://www.kaggle.com/datasets/gti-upm/leapgestrecog)
+**Source:** [LeapGestRecog Dataset – Kaggle](https://www.kaggle.com/datasets/gti-upm/leapgestrecog)
 
 - Total images: 20,000
 - Subjects: 10
 - Gesture classes: 10
 - Images per class: 2,000
 - Original image format: Grayscale PNG
-- Original sample dimensions: 640 Ã— 240 pixels
+- Original sample dimensions: 640 × 240 pixels
 
 ### Gesture Classes
 
@@ -41,27 +41,27 @@ Palm, L, Fist, Fist Moved, Thumb, Index, OK, Palm Moved, C, Down.
 
 \`\`\`text
 hand-gesture-recognition-cnn/
-â”œâ”€â”€ data/
-â”‚   â”œâ”€â”€ raw/
-â”‚   â””â”€â”€ processed/
-â”œâ”€â”€ src/
-â”‚   â”œâ”€â”€ eda.py
-â”‚   â”œâ”€â”€ class_distribution.py
-â”‚   â”œâ”€â”€ image_analysis.py
-â”‚   â”œâ”€â”€ preprocessing.py
-â”‚   â”œâ”€â”€ model.py
-â”‚   â”œâ”€â”€ train.py
-â”‚   â”œâ”€â”€ plot_training.py
-â”‚   â”œâ”€â”€ evaluate.py
-â”‚   â””â”€â”€ predict_samples.py
-â”œâ”€â”€ models/
-â”œâ”€â”€ notebooks/
-â”œâ”€â”€ results/
-â”‚   â”œâ”€â”€ figures/
-â”‚   â””â”€â”€ metrics/
-â”œâ”€â”€ requirements.txt
-â”œâ”€â”€ .gitignore
-â””â”€â”€ README.md
+├── data/
+│   ├── raw/
+│   └── processed/
+├── src/
+│   ├── eda.py
+│   ├── class_distribution.py
+│   ├── image_analysis.py
+│   ├── preprocessing.py
+│   ├── model.py
+│   ├── train.py
+│   ├── plot_training.py
+│   ├── evaluate.py
+│   └── predict_samples.py
+├── models/
+├── notebooks/
+├── results/
+│   ├── figures/
+│   └── metrics/
+├── requirements.txt
+├── .gitignore
+└── README.md
 \`\`\`
 
 ## Data Preprocessing
@@ -70,7 +70,7 @@ The following steps were applied:
 
 1. Loaded the dataset images.
 2. Converted images to grayscale.
-3. Resized images to 128 Ã— 128 pixels.
+3. Resized images to 128 × 128 pixels.
 4. Normalized pixel values to the range [0, 1].
 5. Encoded gesture labels using LabelEncoder.
 6. Divided the dataset using stratified sampling.
@@ -88,13 +88,13 @@ The following steps were applied:
 
 The project uses a Sequential Convolutional Neural Network with:
 
-1. Input layer: 128 Ã— 128 Ã— 1
-2. Conv2D: 32 filters, 3 Ã— 3 kernel, ReLU
-3. MaxPooling2D: 2 Ã— 2
-4. Conv2D: 64 filters, 3 Ã— 3 kernel, ReLU
-5. MaxPooling2D: 2 Ã— 2
-6. Conv2D: 128 filters, 3 Ã— 3 kernel, ReLU
-7. MaxPooling2D: 2 Ã— 2
+1. Input layer: 128 × 128 × 1
+2. Conv2D: 32 filters, 3 × 3 kernel, ReLU
+3. MaxPooling2D: 2 × 2
+4. Conv2D: 64 filters, 3 × 3 kernel, ReLU
+5. MaxPooling2D: 2 × 2
+6. Conv2D: 128 filters, 3 × 3 kernel, ReLU
+7. MaxPooling2D: 2 × 2
 8. Flatten layer
 9. Dense layer: 128 neurons, ReLU
 10. Dropout: 0.5
@@ -229,3 +229,13 @@ The `public/` directory now includes GestureLab, a responsive TensorFlow.js infe
 
 **Important:** The trained checkpoint was omitted from the supplied repository ZIP. The interface can be deployed without it, but actual gesture predictions require exporting the original checkpoint with `python tools/export_tfjs.py`.
 
+### Live webcam mode
+
+The default interface is live camera recognition. Click **Start camera** and allow camera permissions. The webcam overlay shows tracked hand landmarks, the current gesture, and model confidence. Image upload is still available in a separate tab.
+
+Two distinct model modes are available:
+
+- **MediaPipe pretrained webcam demo:** a separate off-the-shelf recognizer for seven gestures. It loads the public MediaPipe model from Google's model CDN and does not require your CNN checkpoint. Its predictions and accuracy are not claims about your CNN.
+- **Original CNN:** uses the exported TensorFlow.js weights for the ten LeapGestRecog classes and crops the detected hand before grayscale inference. Restore/export your checkpoint first. Webcam images differ from the original infrared-style data; webcam performance has not been verified.
+
+The app recognizes individual static hand gestures, not full sign-language sentences.

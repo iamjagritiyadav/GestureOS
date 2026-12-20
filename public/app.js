@@ -91,3 +91,10 @@ $('dropzone').addEventListener('dragleave',()=>$('dropzone').classList.remove('d
 $('dropzone').addEventListener('drop',e=>{e.preventDefault();$('dropzone').classList.remove('dragover');selectFile(e.dataTransfer.files[0]);});
 $('retry').addEventListener('click',init);$('clear').addEventListener('click',clearImage);$('predict').addEventListener('click',analyze);
 init();
+
+// The webcam module uses the original CNN only when the real checkpoint is loaded.
+window.GestureCNN = {
+  getModel: () => model,
+  ready: () => !!model && !loading,
+  predict: pixels => runtime.predict(tf, model, pixels)
+};

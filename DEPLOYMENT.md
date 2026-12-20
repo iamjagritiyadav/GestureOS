@@ -1,6 +1,6 @@
 # Deploy GestureLab on Vercel
 
-This deployment is a static web app. Inference runs in the visitor's browser with TensorFlow.js; Vercel does not install TensorFlow Python or host a Python API. The TensorFlow.js runtime is pinned to v4.22.0 and loaded from jsDelivr.
+This deployment is a static web app. Inference runs locally using TensorFlow.js for the original CNN, or a separate pretrained MediaPipe webcam demo; Vercel does not install TensorFlow Python or host a Python API. The TensorFlow.js runtime is pinned to v4.22.0 and loaded from jsDelivr.
 
 ## 1. Restore your trained model (required for predictions)
 
@@ -10,7 +10,7 @@ Your original ZIP contains the training scripts and evaluation figures, but excl
 - `data/processed/gesture_dataset.npz` and `class_names.npy` — generated data and labels.
 - `data/raw/leapgestrecog/` — original training images.
 
-The original `.gitignore` intentionally excludes these files. No substitute weights or fake results are supplied. You can deploy the interface immediately, but Analyze gesture will remain disabled until you export the real model.
+The original `.gitignore` intentionally excludes these files. No substitute weights or fake results are supplied. You can deploy immediately and use the separate pretrained MediaPipe webcam demo; original CNN prediction remains disabled until you export the real model.
 
 If you already trained the model, copy the checkpoint from your laptop into `models/best_hand_gesture_cnn.keras`. If it is saved elsewhere, use the optional `--model` path.
 
@@ -105,3 +105,11 @@ node --test tests/runtime.test.js
 python -m py_compile tools/export_tfjs.py
 ```
 The runtime tests validate class mapping, manifest structure, and missing checkpoint behavior. Actual checkpoint verification happens when loading the exported model. End-to-end inference requires the genuine checkpoint.
+
+## Live webcam
+
+Open the HTTPS Vercel URL (or localhost), select **Live camera**, and click **Start camera**. Grant camera permissions. The default pretrained MediaPipe demo loads WASM and its model from jsDelivr and Google's model CDN. It recognizes seven built-in gestures and shows no recognized gesture for unsupported signs or no detected hand. To use the original model instead, choose **Original CNN** after exporting the checkpoint. For this mode, the app uses MediaPipe to locate a hand, crops the webcam image, and sends grayscale pixels to the CNN. This is experimental because the CNN was trained on infrared images. A score is model confidence, not a correctness guarantee.
+
+The camera stops when you press Stop or change to the upload tab. Camera frames are not sent to the CDNs; external network access is needed only to load libraries/model assets. See https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer for the pretrained model.
+
+To install the live update patch, copy its public/ directory contents (four updated files) and README.md and DEPLOYMENT.md over your existing repository. Do not delete public/model/ or the original src/ directory. Commit and push from your existing local Git working directory.
