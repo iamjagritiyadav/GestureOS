@@ -1,0 +1,10 @@
+data/
+models/
+src/
+results/
+tools/
+tests/
+.venv/
+venv/
+__pycache__/
+requirements.txt
