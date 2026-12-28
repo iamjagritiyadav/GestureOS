@@ -1,0 +1,11 @@
+{
+    "keras_accuracy": 0.9692412614822388,
+    "tflite_accuracy": 0.9665071770334929,
+    "tflite_macro_f1": 0.9631148808138048,
+    "keras_size_mb": 10.44,
+    "tflite_size_mb": 1.16,
+    "mean_latency_ms": 4.413340210003298,
+    "median_latency_ms": 4.2107720000785775,
+    "p95_latency_ms": 5.370976300082474,
+    "theoretical_fps": 226.58574966266937
+}

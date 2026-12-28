@@ -1,6 +1,6 @@
-tensorflow==2.22.0
-numpy==2.4.6
-Pillow==13.0.0
-matplotlib==3.11.2
-scikit-learn==1.9.1
-seaborn==0.13.2
+# Windows x64 / Python 3.12. Primary dependencies verified in development.
+numpy==2.3.5
+PySide6-Essentials==6.12.1
+mediapipe==1.5.0
+ai-edge-litert==2.5.0
+opencv-contrib-python==5.1.0.95

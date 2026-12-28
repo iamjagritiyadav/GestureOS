@@ -1,0 +1,50 @@
+{
+    "project_name": "GestureOS",
+    "version": "1.0.0",
+    "architecture": "MobileNetV3Small",
+    "dataset": "HaGRID Sample 30K 384p",
+    "input_size": [
+        224,
+        224,
+        3
+    ],
+    "color_format": "RGB",
+    "input_dtype": "float32",
+    "pixel_range": [
+        0,
+        255
+    ],
+    "built_in_preprocessing": true,
+    "bounding_box_format": "normalized_xywh",
+    "crop_padding": 0.15,
+    "class_names": [
+        "dislike",
+        "fist",
+        "like",
+        "no_gesture",
+        "one",
+        "palm",
+        "stop",
+        "two_up"
+    ],
+    "class_mapping": {
+        "dislike": 0,
+        "fist": 1,
+        "like": 2,
+        "no_gesture": 3,
+        "one": 4,
+        "palm": 5,
+        "stop": 6,
+        "two_up": 7
+    },
+    "confidence_threshold": 0.98,
+    "test_accuracy": 0.9692412614822388,
+    "test_samples": 2926,
+    "unseen_test_subjects": 785,
+    "macro_f1": 0.9668954488230432,
+    "proposed_safety_settings": {
+        "gesture_hold_ms": 500,
+        "command_cooldown_ms": 800,
+        "start_in_paused_mode": true
+    }
+}

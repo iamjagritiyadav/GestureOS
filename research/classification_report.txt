@@ -1,0 +1,14 @@
+              precision    recall  f1-score   support
+
+     dislike       0.98      0.98      0.98       272
+        fist       0.98      0.98      0.98       250
+        like       0.89      0.99      0.94       278
+  no_gesture       1.00      0.96      0.98      1056
+         one       0.94      0.97      0.96       250
+        palm       0.97      0.98      0.98       273
+        stop       0.96      0.97      0.96       271
+      two_up       0.97      0.97      0.97       276
+
+    accuracy                           0.97      2926
+   macro avg       0.96      0.97      0.97      2926
+weighted avg       0.97      0.97      0.97      2926

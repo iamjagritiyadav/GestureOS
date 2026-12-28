@@ -1,241 +1,112 @@
-# Hand Gesture Recognition Using Deep Learning
+# GestureOS
 
-A CNN-based image classification project that recognizes 10 different hand gestures from grayscale images using TensorFlow and Keras.
+**Touchless PC control with on-device computer vision**  
+Built by Jagriti Yadav · Windows desktop MVP
 
-## Project Overview
+GestureOS turns hand poses into intentional desktop commands. Unlike a recognition-only demo, it combines a fine-tuned, lightweight image classifier with hand landmarks, a safety state machine and native Windows input. The target use cases are hands-free presentation navigation, media controls and basic cursor interaction. It is a prototype, not a certified accessibility device.
 
-This project implements an end-to-end deep learning pipeline covering:
-- Exploratory Data Analysis (EDA)
-- Image preprocessing
-- CNN architecture development
-- Model training and validation
-- Model evaluation
-- Sample predictions
+## Quick start (Windows 10/11, 64-bit)
 
-## Dataset
+1. Extract the entire project into a normal folder (e.g. Documents\GestureOS), not System32.
+2. Install [Python 3.12 (64-bit)](https://www.python.org/downloads/) with the Python launcher enabled. No administrator privileges are required for GestureOS.
+3. Double-click **setup_windows.bat**. Internet access is required for first-time Python dependency installation. Wait for the model/tracker verification and “Setup complete”.
+4. Double-click **run_windows.bat**. The real trained classifier and the MediaPipe model are already included; no Kaggle account, training or model download is required at runtime.
+5. Start camera, allow webcam access in Windows if needed, and hold one hand in view. Check that the predicted pose and confidence agree with your gesture.
+6. Keep **Enable actual Windows input** unchecked initially. Press **Arm controls**, hold an open palm until ACTIVE, then use the gestures below. Check Last actions in preview.
+7. Once preview is reliable, stop controls, check **Enable actual Windows input**, arm again and confirm. Test in a harmless application or a blank presentation.
+8. Stop immediately with the Emergency stop button, fist, stop gesture, Ctrl+Shift+Q, or physical mouse at the top-left screen corner. Re-arm manually.
 
-**Source:** [LeapGestRecog Dataset – Kaggle](https://www.kaggle.com/datasets/gti-upm/leapgestrecog)
+If the camera does not open, close other camera applications and try another camera index under Settings. If setup fails, copy the exact error in the terminal. For a reproducible local verification:
+```powershell
+.venv\Scripts\python.exe scripts\verify_install.py
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
 
-- Total images: 20,000
-- Subjects: 10
-- Gesture classes: 10
-- Images per class: 2,000
-- Original image format: Grayscale PNG
-- Original sample dimensions: 640 × 240 pixels
+![Control center — camera off](docs/control-center.png)
 
-### Gesture Classes
+## Default gestures
 
-Palm, L, Fist, Fist Moved, Thumb, Index, OK, Palm Moved, C, Down.
+Arm manually, then hold a **palm** for activation. **Fist** or **stop** disarms in every profile. Discrete commands are deliberately separated by a hold and cooldown; after a discrete command, relax the hand to neutral before repeating. Losing single-hand tracking disarms.
 
-## Technologies
+| Gesture | Desktop | Presentation | Media |
+|---|---|---|---|
+| One (index) | Cursor mode | — | Volume up |
+| Two up | Scroll mode | Swipe mode | Volume down |
+| Like | — | Next slide | Play / pause |
+| Dislike | — | Previous slide | Mute |
+| Palm | Activate when ready | Activate when ready | Activate when ready |
+| Fist / stop | Emergency disarm | Emergency disarm | Emergency disarm |
+| No gesture | No discrete action | No discrete action | No discrete action |
 
-- Python 3.11
-- TensorFlow / Keras
-- NumPy
-- Matplotlib
-- Seaborn
-- Scikit-learn
-- Pillow
+In cursor mode, point with the extended index finger. Brief thumb–index pinch then release = left click; sustained pinch = drag; thumb–middle pinch then release = right click. In scroll mode, move the two raised fingers up/down. In presentation swipe mode, move the two-up hand laterally; the foreground app receives arrow keys. Mapping and timing can be adjusted in the app without editing code.
 
-## Project Structure
+## Pipeline
 
-\`\`\`text
-hand-gesture-recognition-cnn/
-├── data/
-│   ├── raw/
-│   └── processed/
-├── src/
-│   ├── eda.py
-│   ├── class_distribution.py
-│   ├── image_analysis.py
-│   ├── preprocessing.py
-│   ├── model.py
-│   ├── train.py
-│   ├── plot_training.py
-│   ├── evaluate.py
-│   └── predict_samples.py
-├── models/
-├── notebooks/
-├── results/
-│   ├── figures/
-│   └── metrics/
-├── requirements.txt
-├── .gitignore
-└── README.md
-\`\`\`
+```text
+Webcam frame (RGB)
+    -> MediaPipe Hand Landmarker (21 landmarks; single-hand gate)
+    -> padded hand crop (15% each side), 224 × 224, RGB float32 [0,255]
+    -> MobileNetV3Small classifier (LiteRT / TFLite; normalization built in)
+    -> class + probability, landmark geometry
+    -> confidence / stability / cooldown / explicit arming state machine
+    -> preview events OR allowlisted Windows mouse and keyboard commands
+```
 
-## Data Preprocessing
+MediaPipe provides localization and motion geometry; the user-trained classifier provides the eight gesture scores. The classifier is not replaced by MediaPipe's gesture recognition. All processing runs on-device. Camera frames are not saved or uploaded.
 
-The following steps were applied:
+## Model and evaluation
 
-1. Loaded the dataset images.
-2. Converted images to grayscale.
-3. Resized images to 128 × 128 pixels.
-4. Normalized pixel values to the range [0, 1].
-5. Encoded gesture labels using LabelEncoder.
-6. Divided the dataset using stratified sampling.
+HaGRID Sample 30K 384p; 19,452 valid hand annotations in 16,565 images from 5,231 subjects. The train/validation/test split is subject-disjoint (13,846 / 2,680 / 2,926 hand annotations; 3,661 / 785 / 785 subjects).
 
-### Dataset Split
-
-| Dataset | Images | Percentage |
+| Metric | Keras | Optimized TFLite |
 |---|---:|---:|
-| Training | 14,000 | 70% |
-| Validation | 3,000 | 15% |
-| Testing | 3,000 | 15% |
-| **Total** | **20,000** | **100%** |
+| Held-out test accuracy | 96.92% | 96.65% |
+| Macro F1 | 96.69% | 96.31% |
+| Model size | 10.44 MiB | 1.16 MiB |
+| Kaggle CPU mean model latency | — | 4.41 ms |
 
-## CNN Architecture
+These are exported Kaggle evaluation metrics on annotated hand crops, not measurements on this desktop pipeline. The runtime threshold of 98% is a conservative starting point selected from Keras validation (84.22% coverage, 99.51% accepted accuracy, 0.22% reported false activation). Those validation numbers do not prove a live false-command rate. Hand crops from MediaPipe landmarks can differ from training annotations. Real webcam and device-wise testing remain necessary.
 
-The project uses a Sequential Convolutional Neural Network with:
+## Project structure
 
-1. Input layer: 128 × 128 × 1
-2. Conv2D: 32 filters, 3 × 3 kernel, ReLU
-3. MaxPooling2D: 2 × 2
-4. Conv2D: 64 filters, 3 × 3 kernel, ReLU
-5. MaxPooling2D: 2 × 2
-6. Conv2D: 128 filters, 3 × 3 kernel, ReLU
-7. MaxPooling2D: 2 × 2
-8. Flatten layer
-9. Dense layer: 128 neurons, ReLU
-10. Dropout: 0.5
-11. Output layer: 10 neurons, Softmax
+```text
+GestureOS/
+  run.py                  Desktop entry point
+  setup_windows.bat       Install and verify dependencies
+  run_windows.bat         Start desktop UI
+  build_windows.bat       Optional PyInstaller Windows folder build
+  gestureos/
+    model.py              Export contract and LiteRT inference
+    camera.py             Webcam worker and MediaPipe tracker
+    controller.py         Pure safety and gesture policy
+    desktop.py            Native Windows input adapter
+    ui.py                 PySide6 desktop dashboard
+    settings.py           Local settings
+  assets/                 Original TFLite weights, label/config and hand tracker
+  research/               Keras weights, Kaggle notebook and evaluation evidence
+  tests/                  Model and command-policy tests
+  scripts/                Installation smoke test
+  docs/                   Screenshot and live acceptance checklist
+```
 
-**Total trainable parameters:** 4,288,394
+The notebook is a project copy of the supplied Kaggle notebook. Two missing code cells (annotation table construction and confusion-matrix generation) were restored for reproducibility; they have not been rerun. Existing notebook outputs and supplied evaluation files are retained. Intermediate training checkpoints are not bundled.
 
-### Model Compilation
+## Safety, privacy and limits
 
-- Optimizer: Adam
-- Loss function: Sparse Categorical Crossentropy
-- Metric: Accuracy
+- Starts disarmed, with actual input disabled at every launch. No privileged operations, shell execution, text injection, camera recordings or cloud uploads.
+- Fist/stop override at 85%, normal commands at 98%, hold at least 0.5 s and cooldown at least 0.8 s.
+- Single-hand tracking, camera freshness and watchdog guard against stale input. Profile changes, tracking loss and manual emergency stop release the mouse and disarm.
+- Cursor maps to the primary screen only. Native input goes to the currently active app and may be blocked by elevated windows. Gesture movement, confidence, lighting, occlusion, and camera positioning affect usability.
+- Continuous pointer/pinch geometry is separate from discrete classification. The system is not guaranteed to recognize every stop pose. In case of application or OS crash, use physical controls to recover; the watchdog only runs while the app is responsive.
+- Windows webcam, actual Windows input and frozen executable are unverified in the development environment. See [acceptance checklist](docs/TEST_PLAN.md).
 
-## Model Training
+To create a distributable executable after local testing, run **build_windows.bat** on Windows. Keep the resulting entire `dist\GestureOS\` folder together. This script is provided but its Windows output has not yet been tested.
 
-- Maximum epochs: 30
-- Batch size: 32
-- Learning rate: 0.001
-- Early Stopping
-- Model Checkpoint
-- Reduce Learning Rate on Plateau
+## Sources and third-party assets
 
-Training stopped after 25 epochs through Early Stopping. The best validation accuracy achieved was 100%.
-
-## Model Evaluation
-
-The trained model was evaluated on 3,000 held-out test images.
-
-| Metric | Result |
-|---|---:|
-| Test Accuracy | 99.97% |
-| Weighted Precision | 99.97% |
-| Weighted Recall | 99.97% |
-| Weighted F1-score | 99.97% |
-
-The model correctly classified **2,999 out of 3,000 test images**. One Thumb image was incorrectly classified as Fist.
-
-## Results and Visualizations
-
-### Sample Gesture Images
-![Sample Gestures](results/figures/sample_gestures.png)
-
-### Class Distribution
-![Class Distribution](results/figures/class_distribution.png)
-
-### Pixel Intensity Distribution
-![Pixel Intensity Distribution](results/figures/pixel_intensity_distribution.png)
-
-### Training Accuracy
-![Training Accuracy](results/figures/training_accuracy.png)
-
-### Training Loss
-![Training Loss](results/figures/training_loss.png)
-
-### Confusion Matrix
-![Confusion Matrix](results/figures/confusion_matrix.png)
-
-### Sample Predictions
-![Sample Predictions](results/figures/sample_predictions.png)
-
-[View the detailed classification report](results/metrics/classification_report.txt)
-
-## Limitations and Future Improvements
-
-- The current split is image-level stratified. Images from the same subjects may appear in training, validation, and testing sets. Therefore, the test result does not establish performance on completely unseen subjects.
-- Evaluate using a subject-independent data split.
-- Explore data augmentation to improve robustness.
-- Test predictions using real-time camera input.
-- Experiment with alternative CNN architectures.
-
-## How to Run
-
-### 1. Clone the repository
-
-\`\`\`bash
-git clone https://github.com/iamjagritiyadav/hand-gesture-recognition-cnn.git
-cd hand-gesture-recognition-cnn
-\`\`\`
-
-### 2. Create and activate a virtual environment
-
-\`\`\`bash
-python3.11 -m venv .venv
-source .venv/bin/activate
-\`\`\`
-
-### 3. Install dependencies
-
-\`\`\`bash
-pip install -r requirements.txt
-\`\`\`
-
-### 4. Download the dataset
-
-Download LeapGestRecog from:
-https://www.kaggle.com/datasets/gti-upm/leapgestrecog
-
-Extract it under \`data/raw/leapgestrecog/\`, with subject folders \`00\` to \`09\` directly inside that directory.
-
-### 5. Run the project scripts
-
-Run commands from the project root:
-
-\`\`\`bash
-python src/eda.py
-python src/class_distribution.py
-python src/image_analysis.py
-python src/preprocessing.py
-python src/model.py
-python src/train.py
-python src/plot_training.py
-python src/evaluate.py
-python src/predict_samples.py
-\`\`\`
-
-## Acknowledgements
-
-Dataset: LeapGestRecog, available through Kaggle.
-
----
-
-**Project:** Hand Gesture Recognition Using Deep Learning  
-**Model:** Convolutional Neural Network (CNN)
-
-## Author
-
-**Jagriti Yadav**
-
-## Browser application and Vercel deployment
-
-The `public/` directory now includes GestureLab, a responsive TensorFlow.js inference interface. The original Python CNN and training code remain unchanged. See [DEPLOYMENT.md](DEPLOYMENT.md) for checkpoint recovery, weight export, local preview, and Vercel configuration.
-
-**Important:** The trained checkpoint was omitted from the supplied repository ZIP. The interface can be deployed without it, but actual gesture predictions require exporting the original checkpoint with `python tools/export_tfjs.py`.
-
-### Live webcam mode
-
-The default interface is live camera recognition. Click **Start camera** and allow camera permissions. The webcam overlay shows tracked hand landmarks, the current gesture, and model confidence. Image upload is still available in a separate tab.
-
-Two distinct model modes are available:
-
-- **MediaPipe pretrained webcam demo:** a separate off-the-shelf recognizer for seven gestures. It loads the public MediaPipe model from Google's model CDN and does not require your CNN checkpoint. Its predictions and accuracy are not claims about your CNN.
-- **Original CNN:** uses the exported TensorFlow.js weights for the ten LeapGestRecog classes and crops the detected hand before grayscale inference. Restore/export your checkpoint first. Webcam images differ from the original infrared-style data; webcam performance has not been verified.
-
-The app recognizes individual static hand gestures, not full sign-language sentences.
+- Original project: https://github.com/iamjagritiyadav/hand-gesture-recognition-cnn
+- HaGRID research dataset: https://github.com/hukenovs/hagrid ; training sample: https://www.kaggle.com/datasets/innominate817/hagrid-sample-30k-384p
+- MediaPipe Hand Landmarker: https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
+- Bundled official float16 hand tracker: https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+- LiteRT: https://ai.google.dev/edge/litert
+- Python GUI: PySide6 (Qt) and OpenCV. Dependencies and external model retain their respective terms; review third-party licenses before public redistribution.
